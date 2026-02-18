@@ -5,19 +5,26 @@ This file provides guidance for AI assistants (including Claude) working in this
 ## Repository Overview
 
 **Repository:** `nogashac/cludeprojects`
-**Purpose:** This is a workspace for AI-assisted development projects.
-
-> This repository was initialized as an empty project. Update this section as the codebase grows.
+**Purpose:** A simple frontend Todo web application — no build tools, no framework dependencies.
+**Stack:** Vanilla HTML, CSS, JavaScript with `localStorage` persistence.
 
 ## Repository Structure
 
 ```
 cludeprojects/
 ├── CLAUDE.md          # This file — AI assistant guidance
-└── (project files)    # To be added
+├── index.html         # App entry point and markup
+├── style.css          # All styles
+└── app.js             # All application logic
 ```
 
-Update this section as the project structure evolves.
+### Key files
+
+| File | Responsibility |
+|---|---|
+| `index.html` | Page structure, form, filter buttons, todo list container |
+| `style.css` | Layout, component styles, responsive design |
+| `app.js` | State management, DOM rendering, localStorage persistence |
 
 ## Development Workflow
 
@@ -65,12 +72,23 @@ docs: update CLAUDE.md with project structure
 
 ### Code Style
 
-Until a specific stack is established, follow these general conventions:
-
 - Prefer clarity over cleverness
-- Keep functions small and single-purpose
+- Keep functions small and single-purpose — each function does one thing
 - Use meaningful variable and function names
 - Avoid deep nesting — return early or extract functions
+- No frameworks — stay with vanilla JS, HTML, CSS unless explicitly asked to add a dependency
+
+### App Architecture
+
+The app uses a simple unidirectional flow:
+
+```
+user action → update todos[] → save() → render()
+```
+
+- `todos` is the single source of truth (an array in memory, synced to `localStorage`)
+- `render()` is always called after any state mutation — it rebuilds the DOM from scratch
+- No virtual DOM, no reactive system — keep it simple
 
 ### When Adding New Files
 
@@ -87,26 +105,29 @@ Until a specific stack is established, follow these general conventions:
 
 ## Testing
 
-Document the test framework and test commands here as the project is built out.
+No test framework is set up yet. The app can be tested manually by opening `index.html` directly in a browser — no server required.
 
-**Placeholder:**
 ```bash
-# Run tests (update this command when a test framework is added)
-# npm test / pytest / go test ./... / etc.
+# Open locally (macOS)
+open index.html
+
+# Open locally (Linux)
+xdg-open index.html
 ```
+
+Add a test framework (e.g. Vitest, Jest) only if explicitly requested.
 
 ## Environment Setup
 
-Document environment setup steps here as the project grows.
+No build step or dependencies required.
 
-**Placeholder:**
 ```bash
-# Clone and enter the repo
+# Clone the repo
 git clone <repo-url>
 cd cludeprojects
 
-# Install dependencies (update when applicable)
-# npm install / pip install -r requirements.txt / etc.
+# Open the app
+open index.html
 ```
 
 ## Key Conventions Summary
@@ -121,4 +142,4 @@ cd cludeprojects
 
 ---
 
-*This CLAUDE.md was generated on 2026-02-18 for an empty repository. Update it as the project evolves.*
+*Last updated: 2026-02-18*
