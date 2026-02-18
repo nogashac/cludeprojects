@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo Tests</title>
+  <style>
+    body { font-family: monospace; padding: 32px; background: #0f172a; color: #f1f5f9; line-height: 1.6; }
+    h1   { color: #818cf8; margin-bottom: 24px; }
+    .suite { margin-bottom: 20px; }
+    .suite-name { color: #94a3b8; font-size: .85rem; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .08em; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; }
+    .summary { margin-top: 24px; padding-top: 16px; border-top: 1px solid #334155; font-size: .95rem; }
+    .summary.all-pass { color: #4ade80; }
+    .summary.has-fail  { color: #f87171; }
+  </style>
+</head>
+<body>
+  <h1>Todo Tests</h1>
+  <div id="output"></div>
+
+  <script src="../todo-core.js"></script>
+  <script>
+    // ── Micro test runner ──────────────────────────────────────────────────────
+    const results = [];
+    let currentSuite = '';
+
+    function suite(name) { currentSuite = name; }
+
+    function test(name, fn) {
+      try {
+        fn();
+        results.push({ suite: currentSuite, name, pass: true });
+      } catch (err) {
+        results.push({ suite: currentSuite, name, pass: false, error: err.message });
+      }
+    }
+
+    function assert(condition, msg) {
+      if (!condition) throw new Error(msg || 'Assertion failed');
+    }
+
+    function assertEqual(a, b, msg) {
+      const sa = JSON.stringify(a), sb = JSON.stringify(b);
+      if (sa !== sb) throw new Error(msg || `Expected ${sb}, got ${sa}`);
+    }
+
+    // ── Fixtures ──────────────────────────────────────────────────────────────
+    const BASE = [
+      { id: 1, text: 'Buy milk',  completed: false, dueDate: '', tags: ['shopping'], order: 1 },
+      { id: 2, text: 'Write code', completed: true,  dueDate: '', tags: ['work'],     order: 2 },
+      { id: 3, text: 'Go for a run', completed: false, dueDate: '', tags: [],         order: 3 }
+    ];
+
+    // ── addTodo ───────────────────────────────────────────────────────────────
+    suite('addTodo');
+
+    test('adds a new todo to the end', () => {
+      const result = addTodo(BASE, 'New task', '', []);
+      assertEqual(result.length, 4);
+      assertEqual(result[3].text, 'New task');
+    });
+
+    test('new todo starts as not completed', () => {
+      const result = addTodo(BASE, 'New task', '', []);
+      assertEqual(result[3].completed, false);
+    });
+
+    test('new todo gets order higher than existing', () => {
+      const result = addTodo(BASE, 'New task', '', []);
+      assert(result[3].order > 3, 'order should be > 3');
+    });
+
+    test('stores dueDate and tags', () => {
+      const result = addTodo(BASE, 'Task', '2026-12-31', ['work', 'urgent']);
+      assertEqual(result[3].dueDate, '2026-12-31');
+      assertEqual(result[3].tags, ['work', 'urgent']);
+    });
+
+    test('does not mutate input array', () => {
+      const copy = [...BASE];
+      addTodo(BASE, 'X', '', []);
+      assertEqual(BASE.length, copy.length);
+    });
+
+    // ── toggleTodo ────────────────────────────────────────────────────────────
+    suite('toggleTodo');
+
+    test('marks incomplete todo as complete', () => {
+      const result = toggleTodo(BASE, 1);
+      assertEqual(result.find(t => t.id === 1).completed, true);
+    });
+
+    test('marks complete todo as incomplete', () => {
+      const result = toggleTodo(BASE, 2);
+      assertEqual(result.find(t => t.id === 2).completed, false);
+    });
+
+    test('does not affect other todos', () => {
+      const result = toggleTodo(BASE, 1);
+      assertEqual(result.find(t => t.id === 2).completed, true);
+      assertEqual(result.find(t => t.id === 3).completed, false);
+    });
+
+    test('does not mutate input array', () => {
+      toggleTodo(BASE, 1);
+      assertEqual(BASE[0].completed, false);
+    });
+
+    // ── deleteTodo ────────────────────────────────────────────────────────────
+    suite('deleteTodo');
+
+    test('removes the todo with matching id', () => {
+      const result = deleteTodo(BASE, 2);
+      assertEqual(result.length, 2);
+      assert(!result.find(t => t.id === 2), 'deleted todo should not exist');
+    });
+
+    test('does not remove other todos', () => {
+      const result = deleteTodo(BASE, 2);
+      assert(result.find(t => t.id === 1), 'todo 1 should still exist');
+      assert(result.find(t => t.id === 3), 'todo 3 should still exist');
+    });
+
+    test('no-op for unknown id', () => {
+      const result = deleteTodo(BASE, 999);
+      assertEqual(result.length, 3);
+    });
+
+    // ── editTodo ──────────────────────────────────────────────────────────────
+    suite('editTodo');
+
+    test('updates text of matching todo', () => {
+      const result = editTodo(BASE, 1, 'Buy oat milk');
+      assertEqual(result.find(t => t.id === 1).text, 'Buy oat milk');
+    });
+
+    test('trims whitespace', () => {
+      const result = editTodo(BASE, 1, '  Buy oat milk  ');
+      assertEqual(result.find(t => t.id === 1).text, 'Buy oat milk');
+    });
+
+    test('ignores empty string', () => {
+      const result = editTodo(BASE, 1, '   ');
+      assertEqual(result.find(t => t.id === 1).text, 'Buy milk');
+    });
+
+    test('does not affect other todos', () => {
+      const result = editTodo(BASE, 1, 'Updated');
+      assertEqual(result.find(t => t.id === 2).text, 'Write code');
+    });
+
+    // ── clearCompleted ────────────────────────────────────────────────────────
+    suite('clearCompleted');
+
+    test('removes completed todos', () => {
+      const result = clearCompleted(BASE);
+      assert(!result.find(t => t.completed), 'no completed todos should remain');
+    });
+
+    test('keeps incomplete todos', () => {
+      const result = clearCompleted(BASE);
+      assertEqual(result.length, 2);
+      assert(result.find(t => t.id === 1), 'todo 1 should remain');
+      assert(result.find(t => t.id === 3), 'todo 3 should remain');
+    });
+
+    // ── filterTodos ───────────────────────────────────────────────────────────
+    suite('filterTodos');
+
+    test('"all" returns all todos sorted by order', () => {
+      const result = filterTodos(BASE, 'all', null);
+      assertEqual(result.length, 3);
+      assert(result[0].order <= result[1].order, 'should be sorted');
+    });
+
+    test('"active" returns only incomplete todos', () => {
+      const result = filterTodos(BASE, 'active', null);
+      assert(result.every(t => !t.completed), 'all should be incomplete');
+    });
+
+    test('"completed" returns only completed todos', () => {
+      const result = filterTodos(BASE, 'completed', null);
+      assert(result.every(t => t.completed), 'all should be completed');
+    });
+
+    test('activeTag filters by tag', () => {
+      const result = filterTodos(BASE, 'all', 'work');
+      assertEqual(result.length, 1);
+      assertEqual(result[0].id, 2);
+    });
+
+    test('activeTag + status filter combine', () => {
+      const result = filterTodos(BASE, 'active', 'shopping');
+      assertEqual(result.length, 1);
+      assertEqual(result[0].id, 1);
+    });
+
+    // ── getAllTags ─────────────────────────────────────────────────────────────
+    suite('getAllTags');
+
+    test('returns sorted unique tags', () => {
+      const result = getAllTags(BASE);
+      assertEqual(result, ['shopping', 'work']);
+    });
+
+    test('handles todos with no tags', () => {
+      const result = getAllTags([{ id: 1, tags: [] }]);
+      assertEqual(result, []);
+    });
+
+    test('handles missing tags field', () => {
+      const result = getAllTags([{ id: 1 }]);
+      assertEqual(result, []);
+    });
+
+    // ── reorderTodos ──────────────────────────────────────────────────────────
+    suite('reorderTodos');
+
+    test('swaps order of two todos', () => {
+      const result = reorderTodos(BASE, 1, 3);
+      const t1 = result.find(t => t.id === 1);
+      const t3 = result.find(t => t.id === 3);
+      assertEqual(t1.order, 3);
+      assertEqual(t3.order, 1);
+    });
+
+    test('no-op when fromId equals toId', () => {
+      const result = reorderTodos(BASE, 1, 1);
+      assertEqual(result.find(t => t.id === 1).order, BASE.find(t => t.id === 1).order);
+    });
+
+    // ── isOverdue ─────────────────────────────────────────────────────────────
+    suite('isOverdue');
+
+    test('returns false for empty string', () => {
+      assertEqual(isOverdue(''), false);
+    });
+
+    test('returns false for future date', () => {
+      assertEqual(isOverdue('2099-12-31'), false);
+    });
+
+    test('returns true for past date', () => {
+      assertEqual(isOverdue('2000-01-01'), true);
+    });
+
+    // ── parseTags ─────────────────────────────────────────────────────────────
+    suite('parseTags');
+
+    test('splits comma-separated tags', () => {
+      assertEqual(parseTags('work, personal, urgent'), ['work', 'personal', 'urgent']);
+    });
+
+    test('lowercases tags', () => {
+      assertEqual(parseTags('Work, PERSONAL'), ['work', 'personal']);
+    });
+
+    test('filters empty entries', () => {
+      assertEqual(parseTags('work,,, personal'), ['work', 'personal']);
+    });
+
+    test('returns empty array for empty string', () => {
+      assertEqual(parseTags(''), []);
+    });
+
+    // ── ensureOrder ───────────────────────────────────────────────────────────
+    suite('ensureOrder');
+
+    test('assigns order to todos without one', () => {
+      const input = [{ id: 1, text: 'A' }, { id: 2, text: 'B' }];
+      const result = ensureOrder(input);
+      assert(result[0].order !== undefined, 'order should be set');
+      assert(result[1].order !== undefined, 'order should be set');
+    });
+
+    test('preserves existing order values', () => {
+      const input = [{ id: 1, order: 42 }];
+      const result = ensureOrder(input);
+      assertEqual(result[0].order, 42);
+    });
+
+    // ── Render results ────────────────────────────────────────────────────────
+    const out = document.getElementById('output');
+    const suites = [...new Set(results.map(r => r.suite))];
+
+    suites.forEach(s => {
+      const group = results.filter(r => r.suite === s);
+      const div = document.createElement('div');
+      div.className = 'suite';
+      div.innerHTML = `<div class="suite-name">${s}</div>` +
+        group.map(r =>
+          r.pass
+            ? `<div class="pass">  ✓  ${r.name}</div>`
+            : `<div class="fail">  ✗  ${r.name}<br>     ${r.error}</div>`
+        ).join('');
+      out.appendChild(div);
+    });
+
+    const total  = results.length;
+    const passed = results.filter(r => r.pass).length;
+    const failed = total - passed;
+
+    const summary = document.createElement('div');
+    summary.className = 'summary ' + (failed === 0 ? 'all-pass' : 'has-fail');
+    summary.textContent = failed === 0
+      ? `✓ All ${total} tests passed`
+      : `✗ ${failed} of ${total} tests failed`;
+    out.appendChild(summary);
+
+    // Also log to console
+    console.log(`Tests: ${passed}/${total} passed`);
+    results.filter(r => !r.pass).forEach(r => console.error(`FAIL [${r.suite}] ${r.name}: ${r.error}`));
+  </script>
+</body>
+</html>

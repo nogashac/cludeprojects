@@ -1,40 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Todo App</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="description" content="A simple, fast todo app with tags, due dates, and dark mode." />
+  <link rel="manifest" href="manifest.json" />
+  <title>Todo</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="container">
-    <h1>Todo</h1>
+    <header>
+      <h1>Todo</h1>
+      <button id="theme-toggle" aria-label="Switch to dark mode" title="Toggle dark mode"></button>
+    </header>
 
     <form id="todo-form">
-      <input
-        type="text"
-        id="todo-input"
-        placeholder="What needs to be done?"
-        autocomplete="off"
-        required
-      />
-      <button type="submit">Add</button>
+      <div class="input-row">
+        <input
+          type="text"
+          id="todo-input"
+          placeholder="What needs to be done?  ( / to focus )"
+          autocomplete="off"
+          required
+        />
+        <button type="submit">Add</button>
+      </div>
+      <div class="meta-row">
+        <input type="date" id="due-input" title="Due date" aria-label="Due date" />
+        <input
+          type="text"
+          id="tags-input"
+          placeholder="Tags: work, personal …"
+          title="Comma-separated tags"
+          aria-label="Tags"
+        />
+      </div>
     </form>
 
     <div class="filters">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn" data-filter="active">Active</button>
-      <button class="filter-btn" data-filter="completed">Completed</button>
+      <div class="status-filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="active">Active</button>
+        <button class="filter-btn" data-filter="completed">Completed</button>
+      </div>
+      <div id="tag-filters" class="tag-filters"></div>
     </div>
 
     <ul id="todo-list"></ul>
 
-    <div class="footer" id="footer">
+    <div class="footer hidden" id="footer">
       <span id="items-left"></span>
       <button id="clear-completed">Clear completed</button>
     </div>
   </div>
 
+  <script src="todo-core.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
